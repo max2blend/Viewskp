@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>M2B Viewskp - Mobile 3D SketchUp Reviewer</title>
+  <meta name="description" content="M2B Viewskp: Mo va review truc tiep file SketchUp (.skp) tren dien thoai & may tinh voi Scene, Tag, Outliner, Mat cat, Do 3D va Ghi chu 100% offline.">
+  <meta name="theme-color" content="#080a09">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Viewskp">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Viewskp - Xem & Review SketchUp 3D (.skp)">
+  <meta property="og:description" content="Mo file SketchUp (.skp) truc tiep tren dien thoai, chuyen Scene, bat/tat Tag, keo Mat cat, do 3D va cham diem review 100% offline.">
+  <meta property="og:url" content="https://max2blend.github.io/Viewskp/">
+  <meta property="og:image" content="https://max2blend.github.io/Viewskp/assets/og-preview.png?v=1">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://max2blend.github.io/Viewskp/assets/og-preview.png?v=1">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png?v=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="viewportWrap" class="viewport-wrap">
+    <canvas id="glCanvas" class="cad-layer" aria-label="WebGL2 3D SketchUp Viewport"></canvas>
+    <div id="pinLayer" class="pin-layer" aria-label="3D Review Pins"></div>
+  </div>
+  <input id="fileInput" type="file" accept=".skp" hidden>
+
+  <!-- M2B Workspace Home & Model Vault -->
+  <main id="welcome" class="welcome">
+    <div class="m2b-banner" aria-hidden="true"></div>
+    <div class="m2b-stack">
+      <header class="m2b-nav">
+        <div class="m2b-brand">
+          <span class="m2b-logo">M2B</span>
+          <span class="m2b-nav-title" data-i18n="workspaceLabel">VIEWSKP WORKSPACE</span>
+        </div>
+        <div class="m2b-nav-right">
+          <div class="lang-switch">
+            <button type="button" data-lang-btn="vi" class="active">VI</button>
+            <button type="button" data-lang-btn="en">EN</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="m2b-card m2b-hero">
+        <div class="hero-tag" data-i18n="heroTag">M2B · SKP 3D · OFFLINE</div>
+        <h1 class="hero-title" data-i18n="heroTitle">REVIEW MÔ HÌNH SKP</h1>
+        <p class="hero-sub" data-i18n="heroSub">Mở trực tiếp file SketchUp 3-2026+ trên điện thoại với Scene, Tag, Mặt cắt, Đo 3D và Ghi chú hoàn toàn offline.</p>
+        <div class="hero-actions">
+          <button id="btnOpenWelcome" class="m2b-btn primary full" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-i18n="btnOpenFile">Mở file SketchUp (.skp)</span>
+          </button>
+        </div>
+        <div id="engineStatus" class="engine-bar" data-state="ready" data-i18n="engineReady">Sẵn sàng mở file .skp (100% xử lý trên máy)</div>
+      </section>
+
+      <section id="librarySection" class="m2b-card vault-section" hidden>
+        <div class="card-heading">
+          <h2 data-i18n="vaultTitle">Kho mô hình</h2>
+          <span class="lime-rule"></span>
+        </div>
+        <div class="vault-controls">
+          <input id="libSearch" class="m2b-input" type="search" data-i18n-ph="searchModels" placeholder="Tìm mô hình trong kho máy...">
+          <div class="vault-bar">
+            <div class="seg" id="segLibView">
+              <button type="button" data-val="grid" data-i18n="viewGrid">Lưới</button>
+              <button type="button" data-val="list" data-i18n="viewList">Danh sách</button>
+            </div>
+            <select id="libSort" class="m2b-select">
+              <option value="openedAt" data-i18n="sortOpened">Mở gần nhất</option>
+              <option value="name" data-i18n="sortName">Tên A-Z</option>
+              <option value="size" data-i18n="sortSize">Dung lượng</option>
+            </select>
+          </div>
+        </div>
+        <div id="libraryBody" class="vault-body"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Viewer Topbar -->
+  <header id="topbar" class="topbar" hidden>
+    <button id="btnBackHome" class="icon-btn" type="button" aria-label="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="file-meta">
+      <strong id="fileName">-</strong>
+      <span id="fileStats">-</span>
+    </div>
+    <button id="btnNavMode" class="icon-btn" type="button" title="Orbit / Pan" aria-label="Orbit / Pan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+    </button>
+    <button id="btnPinScreen" class="icon-btn" type="button" title="Pin Screen" aria-label="Pin Screen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+    </button>
+    <button id="btnInstall" class="m2b-pill" type="button" hidden data-i18n="installApp">Cài App</button>
+  </header>
+
+  <div id="hud" class="hud" hidden></div>
+
+  <div id="loader" class="loader" hidden>
+    <div class="spinner"></div>
+    <p id="loaderText">Đang đọc file .skp...</p>
+  </div>
+
+  <!-- Floating Bottom Toolbar -->
+  <nav id="toolbar" class="toolbar" hidden aria-label="3D Review Tools">
+    <button id="tOpen" type="button"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="tOpen">Mở</span></button>
+    <button id="tFit" type="button"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span data-i18n="tFit">Vừa</span></button>
+    <button id="tScenes" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="tScenes">Scene</span></button>
+    <button id="tTags" type="button"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg><span data-i18n="tTags">Tag</span></button>
+    <button id="tSection" type="button"><svg viewBox="0 0 24 24"><path d="M4 12h16M7 5l5 5 5-5M7 19l5-5 5 5"/></svg><span data-i18n="tSection">Cắt</span></button>
+    <button id="tMeasure" type="button"><svg viewBox="0 0 24 24"><path d="M3 15h18M3 11v8M21 11v8M8 9h8"/></svg><span data-i18n="tMeasure">Đo 3D</span></button>
+    <button id="tPin" type="button"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span data-i18n="tPin">Review</span></button>
+    <button id="tExport" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg><span data-i18n="tExport">Ảnh</span></button>
+    <button id="tSettings" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg><span data-i18n="tSettings">Cài đặt</span></button>
+  </nav>
+
+  <!-- Context Subbar for Measure / Review Pin -->
+  <div id="subbar" class="subbar" hidden>
+    <button id="sUndo" type="button" data-i18n="sUndo">Hoàn tác</button>
+    <button id="sClear" type="button" data-i18n="sClear">Xóa hết</button>
+    <button id="sListPins" type="button" hidden data-i18n="sListPins">Danh sách</button>
+    <button id="sExit" type="button" class="accent" data-i18n="sExit">Xong</button>
+  </div>
+
+  <!-- Scenes & Views Drawer -->
+  <aside id="panelScenes" class="drawer" hidden>
+    <div class="drawer-head">
+      <strong><span data-i18n="scenesTitle">Scene & Góc nhìn</span> (<span id="sceneCount">0</span>)</strong>
+      <button type="button" class="close-btn" data-close="panelScenes">✕</button>
+    </div>
+    <div class="quick-views">
+      <button type="button" data-stdview="iso">Iso</button>
+      <button type="button" data-stdview="top" data-i18n="viewTop">Bằng</button>
+      <button type="button" data-stdview="front" data-i18n="viewFront">Trước</button>
+      <button type="button" data-stdview="back" data-i18n="viewBack">Sau</button>
+      <button type="button" data-stdview="left" data-i18n="viewLeft">Trái</button>
+      <button type="button" data-stdview="right" data-i18n="viewRight">Phải</button>
+    </div>
+    <ul id="sceneList" class="layer-list"></ul>
+  </aside>
+
+  <!-- Tags (Layers) & Outliner Drawer -->
+  <aside id="panelTags" class="drawer" hidden>
+    <div class="drawer-head">
+      <div class="seg" id="segTagTab">
+        <button type="button" data-val="tags" class="active"><span data-i18n="tabTags">Tag</span> (<span id="tagCount">0</span>)</button>
+        <button type="button" data-val="outliner"><span data-i18n="tabOutliner">Outliner</span> (<span id="outlinerCount">0</span>)</button>
+      </div>
+      <button type="button" class="close-btn" data-close="panelTags">✕</button>
+    </div>
+    <div class="drawer-tools">
+      <input id="tagSearch" class="m2b-input" type="search" data-i18n-ph="tagSearch" placeholder="Tìm Tag / Group...">
+      <button id="btnAllOn" type="button" data-i18n="btnAllOn">Bật hết</button>
+      <button id="btnAllOff" type="button" data-i18n="btnAllOff">Tắt hết</button>
+    </div>
+    <ul id="tagList" class="layer-list"></ul>
+    <ul id="outlinerList" class="layer-list" hidden></ul>
+  </aside>
+
+  <!-- Section Plane Drawer -->
+  <aside id="panelSection" class="drawer" hidden>
+    <div class="drawer-head">
+      <strong data-i18n="sectionTitle">Mặt cắt 3D (Section Plane)</strong>
+      <button type="button" class="close-btn" data-close="panelSection">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-row">
+        <label data-i18n="secAxis">Trục cắt</label>
+        <div class="seg" id="segSecAxis">
+          <button type="button" data-val="off" class="active" data-i18n="secOff">Tắt</button>
+          <button type="button" data-val="y">Z (Bằng)</button>
+          <button type="button" data-val="x">X</button>
+          <button type="button" data-val="z">Y</button>
+        </div>
+      </div>
+      <div class="setting-col">
+        <div class="setting-row">
+          <label data-i18n="secPos">Vị trí mặt cắt</label>
+          <strong id="secPosVal" class="lime-txt">50%</strong>
+        </div>
+        <input id="secSlider" class="m2b-range" type="range" min="0" max="100" step="0.5" value="50">
+      </div>
+      <div class="setting-row">
+        <label data-i18n="secFlip">Đảo chiều cắt</label>
+        <input id="chkSecFlip" type="checkbox">
+      </div>
+    </div>
+  </aside>
+
+  <!-- Review Pins Drawer -->
+  <aside id="panelPins" class="drawer" hidden>
+    <div class="drawer-head">
+      <strong><span data-i18n="pinsTitle">Điểm Review</span> (<span id="pinCount">0</span>)</strong>
+      <button type="button" class="close-btn" data-close="panelPins">✕</button>
+    </div>
+    <ul id="pinList" class="layer-list"></ul>
+  </aside>
+
+  <!-- Settings Drawer -->
+  <aside id="panelSettings" class="drawer" hidden>
+    <div class="drawer-head">
+      <strong data-i18n="settingsTitle">Cài đặt hiển thị 3D</strong>
+      <button type="button" class="close-btn" data-close="panelSettings">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-row">
+        <label data-i18n="setStyle">Chế độ hiển thị</label>
+        <div class="seg" id="segStyle">
+          <button type="button" data-val="shaded" class="active" data-i18n="styleShaded">Vật liệu</button>
+          <button type="button" data-val="mono" data-i18n="styleMono">Trắng</button>
+          <button type="button" data-val="xray">X-Ray</button>
+          <button type="button" data-val="wire" data-i18n="styleWire">Lưới</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label data-i18n="setBg">Nền không gian</label>
+        <div class="seg" id="segBg">
+          <button type="button" data-val="dark" class="active" data-i18n="bgDark">Tối</button>
+          <button type="button" data-val="gray" data-i18n="bgGray">Xám</button>
+          <button type="button" data-val="sky" data-i18n="bgSky">Sáng</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label data-i18n="setUnit">Đơn vị đo</label>
+        <div class="seg" id="segUnit">
+          <button type="button" data-val="mm" class="active">mm</button>
+          <button type="button" data-val="cm">cm</button>
+          <button type="button" data-val="m">m</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label data-i18n="setEdges">Hiển thị nét cạnh (Edges)</label>
+        <input id="chkEdges" type="checkbox" checked>
+      </div>
+      <div class="setting-row">
+        <label data-i18n="setShadows">Đổ bóng mặt trời</label>
+        <input id="chkShadows" type="checkbox">
+      </div>
+      <div class="setting-row">
+        <label data-i18n="setLite">Chế độ nhẹ (tắt texture tiết kiệm RAM)</label>
+        <input id="chkLite" type="checkbox">
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="dist/app.bundle.js"></script>
+</body>
+</html>
