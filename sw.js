@@ -1,5 +1,5 @@
-// Service Worker v1: caches M2B Viewskp obfuscated bundles, icons + UI for 100% offline mobile use.
-const CACHE_NAME = 'm2b-viewskp-v1';
+// Service Worker v2: caches M2B Viewskp obfuscated bundles, icons + UI for 100% offline mobile use.
+const CACHE_NAME = 'm2b-viewskp-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
